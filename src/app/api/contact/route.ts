@@ -1,15 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-
-const CONTACT_TO = 'support@mcofsi.org'
-
-function escapeHtml(value: unknown): string {
-  return String(value)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-}
+import nodemailer from 'nodemailer'
 
 export async function POST(request: NextRequest) {
   try {
@@ -24,19 +14,22 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Sent over HTTPS through Resend, because free hosts commonly block SMTP ports.
-    const apiKey = process.env.RESEND_API_KEY
-    if (!apiKey) {
-      throw new Error('RESEND_API_KEY is not set')
-    }
+    // Create transporter (you'll need to configure this with your email service)
+    // For now, I'll show you the structure - you'll need to add your SMTP credentials
+    const transporter = nodemailer.createTransport({
+      host: process.env.SMTP_HOST || 'smtp.gmail.com',
+      port: parseInt(process.env.SMTP_PORT || '587'),
+      secure: false, // true for 465, false for other ports
+      auth: {
+        user: process.env.SMTP_USER, // Your email
+        pass: process.env.SMTP_PASS, // Your email password or app password
+      },
+    })
 
     // Email content
-    const emailPayload = {
-      // Until a domain is verified in Resend, this default sender can only
-      // deliver to the Resend account's own address.
-      from: process.env.CONTACT_FROM || 'MCSI Website <onboarding@resend.dev>',
-      to: [CONTACT_TO],
-      reply_to: String(email),
+    const mailOptions = {
+      from: process.env.SMTP_USER,
+      to: 'support@mcofsi.org',
       subject: `Contact Form: ${subject}`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -46,16 +39,16 @@ export async function POST(request: NextRequest) {
           
           <div style="background-color: #f0f7f8; padding: 20px; border-radius: 8px; margin: 20px 0;">
             <h3 style="color: #002537; margin-top: 0;">Contact Information</h3>
-            <p><strong>Name:</strong> ${escapeHtml(name)}</p>
-            <p><strong>Email:</strong> ${escapeHtml(email)}</p>
-            ${phone ? `<p><strong>Phone:</strong> ${escapeHtml(phone)}</p>` : ''}
-            <p><strong>Subject:</strong> ${escapeHtml(subject)}</p>
+            <p><strong>Name:</strong> ${name}</p>
+            <p><strong>Email:</strong> ${email}</p>
+            ${phone ? `<p><strong>Phone:</strong> ${phone}</p>` : ''}
+            <p><strong>Subject:</strong> ${subject}</p>
             ${newsletter ? '<p><strong>Newsletter:</strong> Yes, they want to subscribe</p>' : ''}
           </div>
           
           <div style="background-color: white; padding: 20px; border-left: 4px solid #002537; margin: 20px 0;">
             <h3 style="color: #002537; margin-top: 0;">Message</h3>
-            <p style="line-height: 1.6; white-space: pre-wrap;">${escapeHtml(message)}</p>
+            <p style="line-height: 1.6; white-space: pre-wrap;">${message}</p>
           </div>
           
           <div style="background-color: #002537; color: white; padding: 15px; border-radius: 8px; text-align: center; margin-top: 30px;">
@@ -84,18 +77,7 @@ This message was sent from the MCSI website contact form
     }
 
     // Send email
-    const response = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(emailPayload),
-    })
-
-    if (!response.ok) {
-      throw new Error(`Resend responded with ${response.status}: ${await response.text()}`)
-    }
+    await transporter.sendMail(mailOptions)
 
     return NextResponse.json(
       { message: 'Email sent successfully' },
@@ -109,4 +91,4 @@ This message was sent from the MCSI website contact form
       { status: 500 }
     )
   }
-}
+} 
