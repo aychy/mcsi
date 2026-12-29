@@ -13,6 +13,21 @@ const nextConfig = {
     unoptimized: true,
   },
   
+  // Send www to the main address. The Masjidal prayer times key only works on mcofsi.org.
+  async redirects() {
+    const has = [{ type: 'host', value: 'www.mcofsi.org' }];
+    return [
+      // The homepage needs its own rule: OpenNext leaves an empty :path* unfilled.
+      { source: '/', has, destination: 'https://mcofsi.org/', permanent: true },
+      {
+        source: '/:path+',
+        has,
+        destination: 'https://mcofsi.org/:path+',
+        permanent: true,
+      },
+    ];
+  },
+  
   // Webpack optimization for memory
   webpack: (config, { dev, isServer }) => {
     if (!dev && !isServer) {
