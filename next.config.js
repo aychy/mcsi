@@ -7,11 +7,10 @@ const nextConfig = {
     optimizePackageImports: ['framer-motion'],
   },
   
-  // Image optimization
+  // Serve images as-is. Resizing them on the server ran Render out of memory,
+  // so shrink photos (about 1920px wide, under ~600 KB) before adding them to public/.
   images: {
-    formats: ['image/webp', 'image/avif'],
-    deviceSizes: [640, 750, 828, 1080, 1200, 1920],
-    imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
+    unoptimized: true,
   },
   
   // Webpack optimization for memory
